@@ -1,0 +1,23 @@
+.compose > .row button { flex: none; }
+.twitch-chat-hint[open] {
+  width: min(360px, 94vw);
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+.twitch-chat-hint button { align-self: flex-end; }
+
+@container (max-width: 480px) {
+  .chat-title button { padding-inline: 7px; }
+  .chatbox:not(.only) .chat-title > .row:first-child {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0 6px;
+  }
+  .chat-title > .row:first-child svg { grid-row: span 2; }
+}
+@container (max-width: 410px) {
+  .external .chat-title .messages-only { font-size: 0; gap: 0; }
+}
+@container (max-width: 320px) {
+  .external .chatbox:not(.only) .chat-title { padding: 7px; }
+}

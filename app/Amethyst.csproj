@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>Amethyst</AssemblyName>
+    <ApplicationIcon>Amethyst.ico</ApplicationIcon>
+    <Product>Аметист</Product>
+    <Description>Панель стримера · Аметист</Description>
+    <DebugType>none</DebugType>
+    <RootNamespace>Amethyst</RootNamespace>
+    <Version>0.4.0</Version>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <EnableDefaultContentItems>false</EnableDefaultContentItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
+    <EmbeddedResource Include="ui/*.html;ui/*.js;ui/*.mjs;ui/*.css;ui/score-*.svg" LogicalName="ui/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../docs/stream-overlay/refs/generator-user.png" LogicalName="ui/score-generator.png" />
+    <EmbeddedResource Include="../docs/stream-overlay/refs/killer-user.png" LogicalName="ui/score-killer.png" />
+    <EmbeddedResource Include="../obs/Amethyst-Overlay.json" LogicalName="Amethyst-Overlay.json" />
+    <EmbeddedResource Include="../THIRD-PARTY-NOTICES.txt" LogicalName="ui/notices.txt" />
+    <PackageReference Include="NAudio" Version="2.2.1" />
+    <EmbeddedResource Include="speech.py" LogicalName="speech.py" />
+    <EmbeddedResource Include="WatchPage.js" LogicalName="WatchPage.js" />
+    <EmbeddedResource Include="DonationAlertsWidget.js" LogicalName="DonationAlertsWidget.js" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Аметист</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="chat.css" />
+    <link rel="stylesheet" href="twitch-chat.css" />
+    <link rel="stylesheet" href="screen-chat.css" />
+    <link rel="stylesheet" href="editor.css" />
+    <link rel="stylesheet" href="track.css" />
+    <link rel="stylesheet" href="track-editor.css" />
+    <link rel="stylesheet" href="music.css" />
+    <link rel="stylesheet" href="score-panel.css" />
+    <link rel="stylesheet" href="score-layout.css" />
+    <link rel="stylesheet" href="score-art.css" />
+  </head>
+  <body>
+    <div id="shell"></div>
+    <div id="toast" role="status" hidden></div>
+    <dialog id="modal"></dialog>
+    <template id="mark"
+      ><svg
+        class="az-logo"
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <path d="M1 17 9 2h5L6 17Zm7 0 7.1-13.3L23 19H11.4l2.2-4.1h2.8l-1.3-2.7-3.6 6.8H1v-1.9Z" /></svg
+    ></template>
+    <template class="az-cat">
+      <svg viewBox="0 0 170 128" class="ar-hero" aria-label="Рисованный кот" role="img">
+        <g stroke="var(--outline)" stroke-linejoin="round" stroke-linecap="round" stroke-width="4">
+          <path d="M56 96Q43 89 51 77L119 77Q128 93 114 99L122 112Q85 120 47 112Z" fill="var(--cream)" />
+          <path
+            d="M48 75L45 22Q46 12 55 17L76 32Q84 29 99 32L119 17Q127 13 127 25L123 75Z"
+            fill="var(--cream)"
+          />
+          <path d="M54 43L53 27L68 38M106 39L120 27L118 46" fill="var(--rose)" stroke="none" />
+          <path
+            d="M85 31Q68 30 55 39C28 54 34 88 61 95Q83 102 110 95C139 87 142 54 119 40Q104 30 85 31Z"
+            fill="var(--cream)"
+            stroke="none"
+          />
+          <path d="M48 44C26 63 39 88 61 95Q83 102 110 95C131 90 145 63 124 44" fill="none" />
+          <path
+            d="M69 34Q66 44 72 48M84 33Q80 41 85 46M98 34Q95 41 100 46"
+            fill="none"
+            stroke="var(--fur)"
+            stroke-width="6"
+          />
+          <path d="M55 64q5-10 12 0m35 0q6-10 12 0" fill="none" stroke-width="4" />
+          <ellipse cx="56" cy="73" rx="8" ry="5" fill="var(--rose)" stroke="none" />
+          <ellipse cx="114" cy="73" rx="8" ry="5" fill="var(--rose)" stroke="none" />
+          <path d="M76 72Q84 98 94 72" fill="var(--rose)" stroke-width="3" />
+          <path d="M74 69q4 6 11 0 6 6 11 0" stroke-width="3" fill="none" />
+          <path d="M27 67l16 2M29 79l15-3m82-7 16-2m-16 9 15 3" fill="none" stroke-width="2.6" />
+          <path
+            d="M55 116C44 112 18 98 19 81Q20 67 34 75C45 70 50 82 44 89L62 99M115 116Q145 106 151 86Q152 70 137 74C127 68 118 82 126 89L108 99"
+            fill="var(--cream)"
+          />
+          <path
+            d="M69 102Q65 89 85 99Q107 88 101 105Q105 117 85 107Q65 117 69 102Z"
+            fill="var(--tone)"
+            stroke-width="3"
+          />
+          <path
+            d="M18 45l3-10 4 10 8 3-8 3-4 9-3-9-8-3zM143 31l4-12 4 12 9 4-9 3-4 10-4-10-9-3z"
+            fill="var(--tone)"
+            stroke-width="2"
+          />
+        </g>
+      </svg>
+    </template>
+    <template class="az-gem">
+      <svg viewBox="0 0 170 128" class="ar-hero" role="img" aria-label="Гранёный кристалл">
+        <g stroke="var(--outline)" stroke-width="3" stroke-linejoin="round">
+          <path fill="var(--tone)" d="M31 49L52 22H117L139 49 85 108Z" />
+          <path
+            fill="var(--cream)"
+            opacity=".55"
+            d="M31 49L52 22 64 49M105 49l12-27 22 27M65 49l20-27 21 27Z"
+          />
+          <path fill="var(--outline)" opacity=".25" d="M86 108 105 49h34ZM31 49h33l21 59Z" />
+          <path
+            stroke-width="2.3"
+            fill="none"
+            d="M31 49H139M52 22 65 49 85 108 105 49 117 22M65 49 85 22 105 49"
+          />
+          <path
+            fill="var(--cream)"
+            stroke-width="2"
+            d="M27 81l5-12 4 12 10 4-10 4-4 12-5-12-10-4Zm98-53 4-14 5 14 12 4-12 4-5 14-4-14-12-4Z"
+          />
+        </g>
+      </svg>
+    </template>
+    <template class="az-heart">
+      <svg viewBox="0 0 170 128" class="ar-hero" aria-label="Сердце с крыльями" role="img">
+        <g stroke="var(--outline)" stroke-linecap="round" stroke-linejoin="round" stroke-width="4">
+          <path
+            fill="var(--cream)"
+            d="M56 56Q24 54 11 34Q4 54 20 62Q9 72 33 80Q28 90 55 90ZM114 56Q146 54 159 34Q166 54 150 62Q161 72 137 80Q142 90 115 90Z"
+          />
+          <path fill="var(--tone)" d="M85 110Q23 70 48 41Q65 22 85 43Q108 20 124 43Q145 72 85 110Z" />
+          <path d="M58 56Q59 46 69 47" fill="none" stroke="var(--cream)" stroke-width="7" />
+          <path fill="var(--tone)" d="m82 7 4 9 10 3-10 4-4 9-4-9-10-4 10-3z" stroke-width="2.5" />
+        </g></svg
+    ></template>
+    <template class="az-ghost">
+      <svg viewBox="0 0 170 128" class="ar-hero" aria-label="Привидение" role="img">
+        <g stroke="var(--outline)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+          <path
+            fill="var(--tone)"
+            d="M43 69C42 5 124-1 127 64Q128 87 142 101Q133 118 113 103Q101 120 86 103Q65 121 53 102Q35 117 26 102Q42 91 43 69Z"
+          />
+          <path fill="var(--cream)" d="M60 38q6-10 16-10" stroke="var(--cream)" stroke-width="6" />
+          <path d="M66 54v7m37-7v7" stroke-width="8" />
+          <path d="M76 64q7 12 16 0M51 83l13-6m41 0 13 6" fill="none" />
+          <path d="M50 65h7m55 0h7" stroke-width="6" stroke="var(--rose)" />
+          <path
+            d="m140 11 4 12 11 4-11 4-4 11-4-11-11-4 11-4zM23 39l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z"
+            fill="var(--cream)"
+            stroke-width="2.5"
+          />
+        </g></svg
+    ></template>
+    <template class="az-gift">
+      <svg viewBox="0 0 170 128" class="ar-hero" aria-label="Подарок" role="img">
+        <g stroke="var(--outline)" stroke-linejoin="round" stroke-width="4" transform="rotate(-8,85,65)">
+          <path d="M85 44C34 44 41-15 85 37C128-13 139 44 85 44Z" fill="var(--tone)" />
+          <rect x="41" y="52" width="88" height="58" rx="7" fill="var(--cream)" />
+          <path d="M41 61h88v14H41Z" fill="var(--fur)" opacity=".55" stroke="none" />
+          <rect x="34" y="41" width="102" height="24" rx="5" fill="var(--tone)" />
+          <path fill="var(--tone)" d="M74 42h22v68H74z" />
+          <path d="M81 43v21m0 7v32" stroke="var(--cream)" stroke-width="4" opacity=".8" />
+          <path
+            fill="var(--tone)"
+            stroke-width="2.4"
+            d="m142 13 4 10 10 4-10 4-4 10-4-10-10-4 10-4zM22 62l4 9 9 3-9 4-4 9-4-9-9-4 9-3Z"
+          />
+        </g></svg
+    ></template>
+    <template class="az-tea">
+      <svg viewBox="0 0 170 128" class="ar-hero" aria-label="Чашка чая" role="img">
+        <g stroke="var(--outline)" stroke-linejoin="round" stroke-linecap="round" stroke-width="4">
+          <path
+            d="M55 33q-8-7 0-13t1-12m21 23q-9-6-1-12t1-13m20 25q-8-5 0-10"
+            fill="none"
+            stroke="var(--tone)"
+            stroke-width="6"
+          />
+          <ellipse cx="83" cy="104" rx="60" ry="11" fill="var(--cream)" />
+          <path d="M114 53C162 36 156 98 110 91L109 82C140 80 143 54 114 65Z" fill="var(--tone)" />
+          <path d="M34 47Q35 103 69 104H91Q120 102 121 47Z" fill="var(--tone)" />
+          <ellipse cx="77.5" cy="47" rx="43.5" ry="9" fill="var(--fur)" />
+          <path
+            d="M78 91Q52 72 66 66Q72 64 78 71Q85 63 91 67Q102 74 78 91Z"
+            fill="var(--cream)"
+            stroke-width="3"
+          />
+        </g></svg
+    ></template>
+    <template class="az-orbit">
+      <svg viewBox="0 0 170 128" class="ar-hero" aria-label="Планета" role="img">
+        <g
+          stroke="var(--outline)"
+          stroke-linejoin="round"
+          stroke-linecap="round"
+          stroke-width="4"
+          transform="rotate(-22 85 64)"
+        >
+          <circle cx="85" cy="64" r="44" fill="var(--tone)" />
+          <path d="M54 48q25 9 62 0M64 34q21 6 42 0" fill="none" stroke="var(--cream)" stroke-width="6" />
+          <path d="M57 94q25-6 55 0" stroke-width="6" opacity=".3" />
+          <path
+            d="M42 52C-19 60 17 81 85 81S190 60 128 52L129 61C155 68 19 68 41 61Z"
+            fill="var(--cream)"
+          />
+          <path
+            d="m33 9 4 10 9 4-9 4-4 10-4-10-10-4 10-4zM138 85l4 10 10 4-10 4-4 10-4-10-10-4 10-4z"
+            fill="var(--tone)"
+            stroke-width="2.5"
+          />
+        </g></svg
+    ></template>
+    <template class="az-crown">
+      <svg viewBox="0 0 170 128" class="ar-hero" aria-label="Корона" role="img">
+        <g
+          stroke="var(--outline)"
+          stroke-linejoin="round"
+          stroke-linecap="round"
+          stroke-width="4"
+          transform="rotate(7 85 64)"
+        >
+          <path d="M39 88 27 36 63 56 85 20 107 56 143 36 131 88Z" fill="var(--tone)" />
+          <rect x="38" y="88" width="94" height="17" rx="5" fill="var(--cream)" />
+          <circle cx="27" cy="36" r="7" fill="var(--cream)" />
+          <circle cx="143" cy="36" r="7" fill="var(--cream)" />
+          <circle cx="85" cy="20" r="7" fill="var(--cream)" />
+          <path d="m85 49 12 15-12 14-12-14z" fill="var(--rose)" stroke-width="3" />
+          <path d="M48 61l4 13m68-13-4 13" stroke="var(--cream)" stroke-width="6" />
+        </g></svg
+    ></template>
+    <script type="module" src="main.js"></script>
+  </body>
+</html>

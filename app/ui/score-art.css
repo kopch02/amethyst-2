@@ -1,0 +1,140 @@
+.score-art {
+  position: relative;
+  box-sizing: border-box;
+  overflow: hidden;
+  pointer-events: none;
+  isolation: isolate;
+  line-height: 1;
+  letter-spacing: normal;
+  text-align: left;
+  text-transform: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.score-art .score-paper {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 2px 2px #0e071575);
+}
+
+.score-art .score-motif {
+  position: absolute;
+  inset-block: 0;
+  margin-block: auto;
+  display: block;
+  overflow: hidden;
+  filter: drop-shadow(0 1px 1px #0e071577);
+}
+
+.score-art .score-moon,
+.score-art .score-stars {
+  filter: drop-shadow(0 0 3px #cfc5ff99);
+}
+
+.score-art .score-window {
+  position: absolute;
+  inset-block: 3%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+
+.score-art .score-ink {
+  box-sizing: content-box;
+  width: max-content;
+  white-space: pre;
+  margin-inline: auto;
+  padding-inline: 2px;
+  flex: none;
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: 0 1px 2px #0906119c;
+}
+
+.score-art.score-light .score-ink {
+  text-shadow: 0 1px 1px #fff8;
+}
+
+.score-art .score-clock,
+.score-art .score-meter {
+  color: var(--score-accent);
+}
+
+.score-timed .score-window {
+  bottom: 11%;
+}
+
+.score-art .score-meter {
+  position: absolute;
+  bottom: 22%;
+  height: 4%;
+  border-radius: 2px;
+  overflow: hidden;
+  background: #92879d6b;
+}
+
+.score-art .score-progress {
+  height: 100%;
+  transform-origin: left center;
+  background: currentColor;
+}
+
+/* Scrolling remains available when purely decorative animation is turned off. */
+.score-art .score-ink.score-scroll {
+  animation: score-pan var(--score-period) linear infinite alternate;
+}
+
+@keyframes score-pan {
+  0%, 10% { transform: translateX(0); }
+  90%, 100% { transform: translateX(var(--score-travel)); }
+}
+
+.score-animated .score-cat,
+.score-animated .score-bloom {
+  transform-origin: center 78%;
+  animation: score-tilt 6.7s ease-in-out var(--score-delay) infinite;
+}
+
+.score-animated .score-eyes,
+.score-animated .score-ear {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: score-blink 4.9s ease var(--score-delay) infinite;
+}
+
+.score-animated .score-ear {
+  transform-origin: center 90%;
+  animation-name: score-flick;
+}
+
+.score-animated .score-sheen,
+.score-animated .score-stars {
+  animation: score-shine 4s ease-in-out var(--score-delay) infinite alternate;
+}
+
+.score-animated[data-phase='warning'] .score-clock {
+  animation: score-shine .55s ease-in-out infinite alternate;
+}
+
+@keyframes score-blink {
+  0%, 76%, 82%, 100% { transform: scaleY(1); }
+  79% { transform: scaleY(.1); }
+}
+
+@keyframes score-flick {
+  0%, 40%, 49%, 100% { transform: rotate(0deg); }
+  44% { transform: rotate(-12deg); }
+}
+
+@keyframes score-tilt {
+  0%, 46%, 72%, 100% { transform: rotate(0deg); }
+  55%, 62% { transform: rotate(5deg); }
+}
+
+@keyframes score-shine {
+  from { opacity: .73; }
+  to { opacity: 1; }
+}

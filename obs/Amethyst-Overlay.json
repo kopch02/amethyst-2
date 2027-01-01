@@ -1,0 +1,132 @@
+{
+  "name": "Аметист · Оверлей",
+  "sources": [
+    {
+      "prev_ver": 553648131,
+      "name": "Аметист · Оверлей",
+      "uuid": "a66ea4a5-eb63-4a13-b4c7-e2f23e805c0d",
+      "id": "browser_source",
+      "versioned_id": "browser_source",
+      "settings": {
+        "url": "http://127.0.0.1:17847/score.html",
+        "width": 1920,
+        "height": 1080,
+        "is_local_file": false,
+        "reroute_audio": true,
+        "shutdown": false,
+        "restart_when_active": false,
+        "css": "body { background-color: rgba(0, 0, 0, 0); margin: 0px; overflow: hidden; }",
+        "webpage_control_level": 0
+      },
+      "mixers": 3,
+      "sync": 0,
+      "flags": 0,
+      "volume": 1,
+      "balance": 0.5,
+      "enabled": true,
+      "muted": false,
+      "monitoring_type": 0,
+      "monitoring_enabled": false,
+      "hotkeys": {},
+      "private_settings": {}
+    },
+    {
+      "prev_ver": 553648131,
+      "name": "Оверлей",
+      "uuid": "a66ea4a5-eb63-4a13-b4c7-e2f23e805c00",
+      "id": "scene",
+      "versioned_id": "scene",
+      "settings": {
+        "id_counter": 1,
+        "custom_size": false,
+        "items": [
+          {
+            "name": "Аметист · Оверлей",
+            "source_uuid": "a66ea4a5-eb63-4a13-b4c7-e2f23e805c0d",
+            "visible": true,
+            "locked": false,
+            "rot": 0,
+            "scale_ref": {
+              "x": 1920,
+              "y": 1080
+            },
+            "align": 5,
+            "bounds_type": 0,
+            "bounds_align": 0,
+            "bounds_crop": false,
+            "crop_left": 0,
+            "crop_top": 0,
+            "crop_right": 0,
+            "crop_bottom": 0,
+            "id": 1,
+            "group_item_backup": false,
+            "pos": {
+              "x": 0,
+              "y": 0
+            },
+            "pos_rel": {
+              "x": -1.7777777777777777,
+              "y": -1
+            },
+            "scale": {
+              "x": 1,
+              "y": 1
+            },
+            "scale_rel": {
+              "x": 1,
+              "y": 1
+            },
+            "bounds": {
+              "x": 0,
+              "y": 0
+            },
+            "bounds_rel": {
+              "x": 0,
+              "y": 0
+            },
+            "scale_filter": "disable",
+            "blend_method": "default",
+            "blend_type": "normal",
+            "private_settings": {}
+          }
+        ]
+      },
+      "mixers": 0,
+      "sync": 0,
+      "flags": 0,
+      "volume": 1,
+      "balance": 0.5,
+      "enabled": true,
+      "muted": false,
+      "monitoring_type": 0,
+      "monitoring_enabled": false,
+      "hotkeys": {},
+      "private_settings": {}
+    }
+  ],
+  "groups": [],
+  "scene_order": [
+    {
+      "name": "Оверлей"
+    }
+  ],
+  "current_scene": "Оверлей",
+  "current_program_scene": "Оверлей",
+  "canvases": [],
+  "current_transition": "Fade",
+  "transition_duration": 300,
+  "transitions": [],
+  "quick_transitions": [],
+  "saved_projectors": [],
+  "preview_locked": false,
+  "scaling_enabled": false,
+  "scaling_level": 0,
+  "scaling_off_x": 0,
+  "scaling_off_y": 0,
+  "modules": {},
+  "resolution": {
+    "x": 1920,
+    "y": 1080
+  },
+  "version": 2
+}

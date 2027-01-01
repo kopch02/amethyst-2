@@ -1,0 +1,121 @@
+// Only the two desktop WebView mocks. No Twitch session, browser login or OBS.
+const assert = require('node:assert/strict')
+const path = require('node:path')
+
+function controls(p) {
+  const card = p.locator('dialog.viewer')
+  const button = name => card.getByRole('button', { name, exact: true })
+  const press = name => button(name).click()
+  const requests = () => p.evaluate(() => calls.filter(c => c.op === 'moderate'))
+  const reply = (request, ok, text) => p.evaluate(m => receive(m), { op: 'moderationResult', request, ok, text })
+  const capture = async name => {
+    await card.screenshot({ path: path.resolve('artifacts/ui', name + '.png') })
+    const clipped = await card.evaluate(el => [el, ...el.querySelectorAll('.viewer-mod, .viewer-mod button, .viewer-buttons')]
+      .filter(n => n.scrollWidth > n.clientWidth + 1 || n.scrollHeight > n.clientHeight + 1)
+      .map(n => [n.className, n.scrollWidth, n.clientWidth, n.scrollHeight, n.clientHeight]))
+    assert.deepEqual(clipped, [], name)
+  }
+  return { card, button, press, requests, reply, capture }
+}
+
+exports.panel = async p => {
+  const { card, button, press, requests, reply, capture } = controls(p)
+  await capture('moderation')
+  await press('Тайм-аут')
+  assert.equal(await button('10 мин').getAttribute('aria-pressed'), 'true')
+  assert.equal(await card.locator('.mod-periods button').count(), 12)
+  assert.equal(await card.locator('.mod-periods [aria-pressed=false]').count(), 11)
+  await press('1 с')
+  await press('14 дн.')
+  await card.getByLabel('Причина').fill('  Повтор ссылок  ')
+  await p.evaluate(() => receive({ op: 'message', name: 'Другой', userId: '38', login: 'other', eventId: 'mod-1', text: 'Привет!' }))
+  assert.equal(await button('14 дн.').getAttribute('aria-pressed'), 'true')
+  assert.equal((await requests()).length, 0)
+  await capture('moderation-timeout')
+  await press('Выдать на 14 дн.')
+  const [timeout] = await requests()
+  assert.deepEqual(timeout, { op: 'moderate', action: 'timeout', userId: '37', channelId: '123',
+    request: timeout.request, duration: 1209600, reason: 'Повтор ссылок' })
+  assert(await button('Выдать на 14 дн.').isDisabled())
+  await reply('old', true, 'Устаревший ответ')
+  assert(await button('Выдать на 14 дн.').isDisabled())
+  await reply(timeout.request, true, 'Тайм-аут установлен')
+  await card.getByText('Тайм-аут на 14 дн.').waitFor()
+  await press('Снять')
+  await press('Снять ограничение')
+  const remove = (await requests()).at(-1)
+  assert.deepEqual(remove, { op: 'moderate', action: 'unban', userId: '37', channelId: '123', request: remove.request })
+  await reply(remove.request, true, 'Ограничение снято')
+  await press('Готово')
+  await press('Бан навсегда')
+  await press('Отмена')
+  assert.equal((await requests()).length, 2)
+  await press('Бан навсегда')
+  await card.getByText('Забанить навсегда @littlefox?').waitFor()
+  await capture('moderation-ban')
+  await press('Подтвердить бан')
+  const ban = (await requests()).at(-1)
+  assert.deepEqual(ban, { op: 'moderate', action: 'ban', userId: '37', channelId: '123', request: ban.request })
+  await reply(ban.request, false, 'Недостаточно прав для модерации этого канала.')
+  await card.getByText(/Недостаточно прав/).waitFor()
+  await press('Отмена')
+  assert.equal(await p.evaluate(() => calls.some(c => c.op === 'publish' && /canModerate|Повтор ссылок|moderationResult/.test(JSON.stringify(c)))), false)
+  assert(!(await p.evaluate(() => calls.some(c => c.op === 'postChat'))))
+}
+
+exports.popout = async p => {
+  const { card, button, press, requests, reply, capture } = controls(p)
+  const state = (changes = {}) => p.evaluate(changes => receive({
+    ...shared, channelId: '123', canModerate: true, rows: [{
+      seq: 100, userId: '44', login: 'testmod', name: 'TestMod', text: 'Тестовое сообщение', time: '20:00',
+      badgeInfo: [{ set: 'moderator' }],
+    }], ...changes,
+  }), changes)
+  const open = async () => {
+    await p.locator('.messages .nickname').first().click()
+    await p.evaluate(() => receive({ op: 'viewer', request: calls.findLast(c => c.op === 'viewer').request,
+      details: { type: 'partner', created: '2011-01-05T00:00:00Z' } }))
+  }
+  await state({ channelId: '44' })
+  await open()
+  assert.equal(await card.locator('.viewer-mod').count(), 0)
+  await p.keyboard.press('Escape')
+  await state({ canModerate: false })
+  await open()
+  assert(await button('Бан навсегда').isDisabled())
+  await capture('moderation-access-small')
+  await press('Войти в Twitch')
+  assert(await p.evaluate(() => calls.some(c => c.op === 'moderationLogin')))
+  assert.equal((await requests()).length, 0)
+  await state()
+  await open()
+  await capture('moderation-small')
+  await press('Тайм-аут')
+  await capture('moderation-timeout-small')
+  await p.setViewportSize({ width: 376, height: 546 })
+  await capture('moderation-timeout-medium')
+  await press('30 с')
+  await press('Выдать на 30 с')
+  const first = (await requests()).at(-1)
+  assert.equal(first.duration, 30)
+  await p.keyboard.press('Escape')
+  await open()
+  await reply(first.request, true, 'Тайм-аут установлен')
+  assert(await button('Бан навсегда').isVisible())
+  await p.setViewportSize({ width: 430, height: 715 })
+  await capture('moderation-window')
+  await press('Бан навсегда')
+  await press('Подтвердить бан')
+  const second = (await requests()).at(-1)
+  assert(second.request !== first.request && second.userId === '44' && !('duration' in second))
+  await reply(second.request, true, 'Зритель забанен навсегда')
+  await card.getByText('Зритель забанен навсегда').waitFor()
+  await press('Готово')
+  await press('Снять бан или тайм-аут')
+  await state({ channelId: '999' })
+  await card.waitFor({ state: 'hidden' })
+  assert.equal((await requests()).length, 2)
+  await p.evaluate(() => receive(shared))
+  await p.setViewportSize({ width: 279, height: 341 })
+  console.log('OK moderation in both chats, scope, confirmation, presets, cancellation and stale replies')
+}
