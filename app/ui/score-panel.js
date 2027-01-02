@@ -360,7 +360,10 @@ export function mountScorePanel(root, { dock, command, copy }) {
     added = slots.find(id => !state.items[id].active)
     command({ op: 'add' })
   }, 'flat sc-add', 'plus')
-  const live = div('sc-live', transport.wrap,
+  const anyVisible = () => scoreIds.some(id => state.items[id].active && state.items[id].visible)
+  const visibility = dock ? null : button('Скрыть всё', () =>
+    command({ op: 'visibility', visible: !anyVisible() }), 'flat', 'eye')
+  const live = div('sc-live', visibility && row(visibility), transport.wrap,
     div('sc-group', el('h2', '', 'Счётчики'), ...scores.map(l => l.wrap)),
     div('sc-group', spread(row(el('h2', '', 'Плашки'), count), add),
       ...names.map(l => l.wrap), sub('Enter — применить ник, Esc — отменить ввод.')))
@@ -413,6 +416,9 @@ export function mountScorePanel(root, { dock, command, copy }) {
     add.disabled = active.length === slots.length
     for (const line of lines) line.sync(state.items[line.id])
     if (!dock) {
+      const label = anyVisible() ? 'Скрыть всё' : 'Показать всё'
+      visibility.lastChild.textContent = label
+      visibility.setAttribute('aria-label', label)
       for (const [i, panel] of [editing, timer, urls].entries()) {
         pressed(tabs.children[i], tab === i)
         panel.root.hidden = tab !== i

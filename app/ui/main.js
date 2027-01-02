@@ -165,6 +165,7 @@ function recoverVideoSpeed(position) {
 function progressVideo(details, playerState) {
   const item = currentVideo
   if (!item) return
+  const previousTitle = item.track?.title
   if (playerState === 1 && !item.started) {
     item.started = true
     item.state = 'Воспроизведение'
@@ -184,6 +185,7 @@ function progressVideo(details, playerState) {
     ...details,
   }
   updateTrack()
+  if (item.track.title !== previousTitle) publish()
 }
 function hasRewardsPanel() {
   return ['chat', 'audio', 'tts', 'music'].some((k) => active(state, k))
@@ -760,7 +762,24 @@ function clearMusic() {
   orders = []
   finishVideo('Отключено')
 }
-function finishVideo(status, problem) {
+function controlMusicOrder(message) {
+  const [, action, id] = message.split(':')
+  const item = currentVideo
+  if (!item || item.id !== id) return
+  if (action === 'pause' || action === 'resume') setVideoPause(action === 'pause')
+  else if (action === 'skip') finishVideo('Пропущено')
+  else if (action === 'repeat') {
+    const replay = logEvent('music', item.title, item.text, 'Загрузка', true)
+    replay.video = item.video
+    replay.manual = item.manual
+    const track = item.meta || item.track
+    if (track) replay.meta = { title: track.title, artist: track.artist }
+    recentOrders.unshift(replay)
+    recentOrders.splice(30)
+    finishVideo('Перезапущено', null, replay)
+  }
+}
+function finishVideo(status, problem, replay = null) {
   if (!currentVideo) return
   const last = currentVideo
   last.state = status
@@ -773,6 +792,7 @@ function finishVideo(status, problem) {
   videoBox.hidden = true
   videoBox.replaceChildren()
   send('video', { action: 'stop' })
+  if (replay) return startOrder(replay, last.restoreSpotify, !!last.watch)
   if (state.live && last.restoreSpotify && !orders.length) send('spotify', { action: 'restore' })
   refreshHome()
   publish()
@@ -854,11 +874,13 @@ function startVideoSource(item) {
 }
 function nextVideo(alreadyPaused = false) {
   if (currentVideo || !orders.length || !active(state, 'music')) return
-  currentVideo = orders.shift()
-  const item = currentVideo
+  startOrder(orders.shift(), alreadyPaused, state.watchFirst)
+}
+function startOrder(item, alreadyPaused, watch) {
+  currentVideo = item
   item.state = 'Загрузка'
   item.restoreSpotify = alreadyPaused
-  if (state.watchFirst) return startWatch(item)
+  if (watch) return startWatch(item)
   updateTrack()
   videoBox.replaceChildren(
     spread(
@@ -982,6 +1004,7 @@ function onLive(m) {
   }
   if (m.op === 'videoInfo') {
     if (!m.title && !m.artist) return
+    const previousTitle = currentVideo?.meta?.title
     for (const item of new Set([currentVideo, ...orders, ...recentOrders])) {
       if (!item || item.video !== m.video) continue
       item.meta = { title: m.title, artist: m.artist }
@@ -990,6 +1013,7 @@ function onLive(m) {
       }
     }
     updateTrack()
+    if (currentVideo?.meta?.title !== previousTitle) publish()
     return
   }
   if (m.op === 'identity') {
@@ -998,6 +1022,8 @@ function onLive(m) {
       chatChannelId = ''
       canModerate = false
     }
+    // Drop the former channel's panel and any active OBS effect on a Twitch account change.
+    if (state.login && state.login !== m.login) send('petsDispose')
     state.login = m.login
     state.twitchId = m.id
     save()
@@ -1173,6 +1199,8 @@ function publish() {
   const alert = current ? { ...current, picture: queue.current.picture, rule: queue.current.rule } : null
   const overlayLook = appearance(state.looks.overlay, true)
   send('publish', {
+    // Desktop-only. The playing video has already been removed from orders.
+    petMusicWaiting: state.live && active(state, 'music') && active(state, 'pets') ? orders.length : null,
     overlay: {
       current: alert,
       overlay: visible(publicRows, state.filters).slice(-overlayLook.limit),
@@ -1181,6 +1209,10 @@ function publish() {
     },
     view: {
       current,
+      musicOrder: currentVideo && {
+        id: currentVideo.id, title: currentVideo.track?.title || currentVideo.meta?.title || 'Заказ YouTube',
+        paused: !!currentVideo.paused,
+      },
       history,
       rows: publicRows,
       look: state.looks.dock || {},
@@ -1491,7 +1523,7 @@ function wizard() {
   shell.className = 'setup-bg'
   shell.replaceChildren(body)
   body.append(
-    spread(row(logo(), el('h2', '', 'Аметист')), sub('Версия 0.4.0')),
+    spread(row(logo(), el('h2', '', 'Аметист')), sub('Версия 0.4.1')),
     div('steps', ...names.map((n, i) => span(n, i === step ? 'selected' : i < step ? 'done' : ''))),
   )
   let next = () => {
@@ -2109,11 +2141,11 @@ function showDocks() {
   const list = div(
     'section',
     el('h2', '', 'Браузерные доки'),
-    sub('Вставьте адрес в пользовательский док OBS. Для пропуска событий подтвердите запрос в «Аметисте».'),
+    sub('Вставьте адрес в пользовательский док OBS. Для управления подтвердите запрос в «Аметисте».'),
   )
   const descriptions = [
     'Переключение между лентой, чатом, уровнями и состоянием',
-    'Управление текущим показом',
+    'Пропуск оповещения и управление текущим заказом YouTube',
     'Все события',
     'Лента донатов',
     'Текущий трек и история заказов',
@@ -2221,7 +2253,7 @@ let updateState = { text: 'Проверяем обновления при зап
 function updatePanel() {
   const check = button('Проверить обновления', () => send('checkUpdates'), 'flat', 'rewind')
   check.disabled = updateState.busy
-  const panel = spread(info('Аметист 0.4.0', updateState.text), check)
+  const panel = spread(info('Аметист 0.4.1', updateState.text), check)
   panel.id = 'app-updates'
   return panel
 }
@@ -2295,7 +2327,7 @@ function settings() {
       'safe',
       icon('shield', 22),
       info(
-        'Аметист 0.4.0',
+        'Аметист 0.4.1',
         'Доступы хранятся на этом ПК в зашифрованном виде. В разделе «Сервисы» можно отключать модули без удаления данных.',
       ),
     ),
@@ -2368,7 +2400,7 @@ async function navigate(name, openFollow = false) {
   title.append(actions)
   badge.replaceChildren(
     span((state.login || 'А').slice(0, 1).toUpperCase(), 'avatar'),
-    info(state.login || 'Мой профиль', 'Аметист 0.4.0'),
+    info(state.login || 'Мой профиль', 'Аметист 0.4.1'),
   )
   content.scrollTop = 0
   content.replaceChildren()
@@ -2633,7 +2665,7 @@ function handle(m) {
               '',
               m.msg === 'scorePair'
                 ? 'Док «Оверлей» сможет менять ники, видимость элементов, счётчики и таймер до закрытия соединения.'
-                : 'Локальный док запрашивает пропуск события и открытие чата до закрытия соединения.',
+                : 'Локальный док запрашивает управление оповещениями, заказной музыкой и окном чата до закрытия соединения.',
             ),
             row(
               button(
@@ -2651,6 +2683,7 @@ function handle(m) {
       } else if (m.msg === 'openChat' && active(state, 'chat')) send('chatWindow')
       else if (m.msg.startsWith('score:')) scoreCommand(JSON.parse(m.msg.slice(6)), true)
       else if (m.msg.startsWith('skip:')) queue.finish(m.msg.slice(5), 'Пропущено')
+      else if (m.msg.startsWith('music:')) controlMusicOrder(m.msg)
       break
     case 'cancelled':
     case 'playing':

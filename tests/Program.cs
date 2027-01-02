@@ -91,6 +91,24 @@ if (args.Contains("--twitch-chat-public"))
     TwitchChatPublic.Check();
     return;
 }
+if (args.Contains("--pet-music"))
+{
+    const string site = "https://pets.kopch02.ru/c/sample/";
+    Check(PetPanel.MusicRoute(new Uri(site + "#rewards"), "sample", "sample"), "authenticated panel may receive a count");
+    foreach (var route in new[] { "desktop", "desktop/approve", "auth/start", "login", "overlay", "?token=test", "../other/" })
+        Check(!PetPanel.MusicRoute(new Uri(site + route), "sample", "sample"), "no count on another route");
+    Check(!PetPanel.MusicRoute(new Uri(site), "sample", "other") &&
+        !PetPanel.MusicRoute(new Uri(site), "sample", "") &&
+        !PetPanel.MusicRoute(new Uri("http://pets.kopch02.ru/c/sample/"), "sample", "sample") &&
+        !PetPanel.MusicRoute(new Uri("https://invalid.example/c/sample/"), "sample", "sample"),
+        "only connected owner and exact HTTPS origin");
+    return;
+}
+if (args.Contains("--pet-fx"))
+{
+    PetWindow.CheckEffects();
+    return;
+}
 if (args.Contains("--pet-panel"))
 {
     PetWindow.Check(args.Last());
@@ -117,6 +135,27 @@ if (args.Contains("--rehearsal"))
             server.Output("""{"op":"levels","obs":43}""");
             server.Video("""{"op":"video","action":"level","volume":17}""");
             server.Track("""{"source":"Spotify","title":"Test song","artist":"Studio","cover":"","elapsed":500,"duration":2500,"paused":true}""");
+        }
+        else if (line is "fire" or "wind" or "combo" or "cancel")
+        {
+            long at = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            server.Effect(line == "cancel" ? null : new PetEffect(line != "wind", line != "fire", at, at + 6500));
+        }
+        else if (line == "fx-scene")
+        {
+            server.Publish("{}", JsonSerializer.Serialize(new
+            {
+                current = new { title = "Лис", text = "Зажигаем!", rule = new { color = "#7fe6c5", scale = 26 } },
+                overlay = new[] {
+                    new { seq = 1, name = "Мята", text = "Кто позвал огонь?" },
+                    new { seq = 2, name = "Фенёк", text = "Зажигаем!" },
+                    new { seq = 3, name = "Астра", text = "Искры летят прямо в чат" },
+                    new { seq = 4, name = "Лис", text = "!стихия огонь" },
+                }
+            }));
+            server.Track("""{"source":"Spotify","title":"Пробная карточка","artist":"Студия","paused":true}""");
+            var name1 = new { id = "name1", theme = 1, width = 300, height = 66, size = 25, text = "Счёт", x = 70, y = 55, scale = 1, opacity = 100 };
+            server.Score(JsonSerializer.SerializeToElement(new { name1, stage = new { items = new { name1 }, width = 480, height = 200 } }), JsonSerializer.SerializeToElement(new { }));
         }
         else if (line == "watch")
         {
@@ -175,6 +214,9 @@ if (args.Contains("--score-serve"))
         var m = packet.RootElement;
         switch (m.GetProperty("op").GetString())
         {
+            case "publish":
+                server.Publish(m.GetProperty("view").GetRawText(), m.GetProperty("overlay").GetRawText());
+                break;
             case "score":
                 server.Score(m.GetProperty("sources"), m.GetProperty("control"));
                 wake.Change(Desktop.ScoreDelay(m), Timeout.Infinite);
@@ -621,7 +663,9 @@ server.StopOutput();
 Check((await Read(another)).Contains("stop"), "no replay after reconnect");
 var received = new TaskCompletionSource<(string id, string msg)>(TaskCreationOptions.RunContinuationsAsynchronously);
 server.Received += (id, m) => received.TrySetResult((id, m));
+var orderId = Guid.NewGuid().ToString();
 await Write(dock, "skip:older");
+await Write(dock, "music:pause:" + orderId);
 await Write(overlay, "pair");
 await Write(track, "pair");
 await Task.Delay(70);
@@ -632,8 +676,17 @@ Check(pair.msg == "pair", "pair request");
 server.Approve(pair.id, true);
 Check((await Read(dock)).Contains("true"), "approval");
 received = new(TaskCreationOptions.RunContinuationsAsynchronously);
+await Write(dock, "music:pause:bad-id");
+await Write(dock, "music:other:" + orderId);
 await Write(dock, "skip:example");
 Check((await received.Task.WaitAsync(TimeSpan.FromSeconds(2))).msg == "skip:example", "approved skip");
+foreach (var action in new[] { "pause", "resume", "repeat", "skip" })
+{
+    received = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    var command = $"music:{action}:{orderId}";
+    await Write(dock, command);
+    Check(await received.Task.WaitAsync(TimeSpan.FromSeconds(2)) == (pair.id, command), "approved music " + action);
+}
 async Task CheckScore()
 {
     using var layout = typeof(Desktop).Assembly.GetManifestResourceStream("Amethyst-Overlay.json") ?? throw new Exception("No OBS collection");

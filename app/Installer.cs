@@ -143,7 +143,7 @@ internal sealed class Installer(string programRoot, string menuRoot)
             FormBorderStyle = FormBorderStyle.FixedDialog,
             MaximizeBox = false
         };
-        var head = new Label { Text = "Аметист  ·  0.4.0", Font = new Font("Segoe UI Semibold", 18), AutoSize = true, Location = new Point(24, 18) };
+        var head = new Label { Text = "Аметист  ·  0.4.1", Font = new Font("Segoe UI Semibold", 18), AutoSize = true, Location = new Point(24, 18) };
         var note = new Label { Text = "Для текущего пользователя Windows. Ярлык появится в меню «Пуск».", Location = new Point(28, 69), Size = new Size(544, 25) };
         var dest = new Label { Text = folder, Location = new Point(28, 96), Size = new Size(544, 25), AutoEllipsis = true, ForeColor = Color.LightGray };
         var transfer = new CheckBox { Text = "Перенести данные старой стрим-панели на этом ПК", Checked = source != "", Enabled = fresh, AutoSize = true, Location = new Point(28, 139) };

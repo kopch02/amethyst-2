@@ -27,9 +27,9 @@ if ($Tests) {
 }
 $publishArgs = @('publish','app/Amethyst.csproj','-c','Release','-r','win-x64','--self-contained','true',
     '-p:PublishSingleFile=true','-p:IncludeNativeLibrariesForSelfExtract=true','-p:EnableCompressionInSingleFile=true',
-    '-o','artifacts/v0.4.0')
+    '-o','artifacts/v0.4.1')
 Invoke-AmethystBuildStep 'dotnet' $publishArgs
-$standalone = Join-Path $PWD 'artifacts/v0.4.0/Amethyst.exe'
+$standalone = Join-Path $PWD 'artifacts/v0.4.1/Amethyst.exe'
 $installer = Join-Path $PWD 'artifacts/Amethyst-Setup.exe'
 Copy-Item -LiteralPath $standalone -Destination $installer -Force
 

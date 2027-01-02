@@ -110,7 +110,8 @@ public sealed class Desktop : Form
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = Color.FromArgb(23, 27, 31);
         Controls.Add(main);
-        pets = new PetPanel(this, () => environment!, msg => Post(main, new { op = "pet-error", text = msg }));
+        pets = new PetPanel(this, () => environment!, msg => Post(main, new { op = "pet-error", text = msg }),
+            () => links.MusicChannel, new PetEffects(profile.Root, server.Effect));
         closeToTray = profile.Read("profile").Yes("closeToTray");
         if (profile.Read("native").TryGetProperty("cat", out var saved)) catPath = saved.GetString() ?? "";
         if (profile.Read("profile").TryGetProperty("tray", out var hidden)) startHidden = hidden.ValueKind == JsonValueKind.True;
@@ -361,6 +362,8 @@ public sealed class Desktop : Form
                 {
                     links.Configure(msg);
                     daSession.Configure(msg.Yes("live") && msg.Part("enabled").Yes("da") && msg.Yes("daWidget"), library, profile.Root);
+                    if (msg.Yes("live") && msg.Part("enabled").Yes("pets")) await pets.WarmAsync(S("login"));
+                    else pets.Dispose();
                 }
                 break;
             case "authorize": if (!smoke) links.Login(msg); break;
@@ -465,7 +468,11 @@ public sealed class Desktop : Form
             case "petsDispose": pets.Dispose(); break;
             case "petsReload": pets.Reload(); break;
             case "petsHome": pets.Home(); break;
-            case "publish": server.Publish(msg.GetProperty("view").GetRawText(), msg.GetProperty("overlay").GetRawText()); break;
+            case "publish":
+                server.Publish(msg.GetProperty("view").GetRawText(), msg.GetProperty("overlay").GetRawText());
+                var waiting = msg.Part("petMusicWaiting");
+                pets.MusicWaiting(waiting.ValueKind == JsonValueKind.Number && waiting.TryGetInt32(out var count) ? count : null);
+                break;
             case "pair": server.Approve(S("id"), msg.GetProperty("accept").GetBoolean()); break;
             case "findCat":
                 if (smoke) break;

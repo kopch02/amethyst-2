@@ -12,7 +12,8 @@ let sock,
   paired = false,
   pending = false,
   s = {},
-  tab = 'events'
+  tab = 'events',
+  quickStamp
 if (overlay) document.body.classList.add('overlay')
 function send(text) {
   if (up && sock.readyState === 1) sock.send(text)
@@ -54,10 +55,32 @@ function log(rows) {
   renderLines(lines, rows, appearance(s.look), s.emotes)
   return lines
 }
+function musicControls(order) {
+  const section = div('dockcurrent', txt('Заказная музыка'))
+  if (!order) section.append(sub('Сейчас нет активного заказа'))
+  else {
+    section.append(sub(order.title))
+    if (paired) {
+      const { id, paused } = order
+      section.append(row(
+        button(paused ? 'Продолжить' : 'Пауза', () => send('music:' + (paused ? 'resume:' : 'pause:') + id),
+          'primary', paused ? 'play' : 'pause'),
+        button('Повторить', () => send('music:repeat:' + id), '', 'rewind'),
+        button('Пропустить заказ', () => send('music:skip:' + id), '', 'skip'),
+      ))
+    }
+  }
+  return section
+}
 function draw() {
   if (screen) {
     screen.update(up ? s.overlay || [] : [], s.look, s.emotes)
     return
+  }
+  if (!overlay && key === 'quick') {
+    const stamp = JSON.stringify([up, paired, pending, s.current, s.musicOrder])
+    if (stamp === quickStamp) return
+    quickStamp = stamp
   }
   root.replaceChildren()
   if (overlay) {
@@ -105,9 +128,11 @@ function draw() {
     if (s.current) {
       const id = s.current.id
       root.append(div('dockcurrent', txt(s.current.title, 'mint'), div('', s.current.text)))
-      if (paired) root.append(button('Пропустить', () => send('skip:' + id), '', 'skip'))
+      if (paired) root.append(button(key === 'quick' ? 'Пропустить оповещение' : 'Пропустить',
+        () => send('skip:' + id), '', 'skip'))
     } else root.append(sub('Очередь пуста'))
   }
+  if (section === 'quick') root.append(musicControls(s.musicOrder))
   if (['quick', 'all', 'events', 'alert', 'chat'].includes(key) && !paired) {
     root.append(
       button(

@@ -239,13 +239,14 @@ async function checkLayout(app, stage, dock) {
       }
     })
     const app = await ctx.newPage()
-    const notifications = [], exports = []
+    const notifications = [], exports = [], video = [], dockPackets = []
     await app.exposeFunction('postDesktop', m => {
       if (m.op === 'scoreSound') notifications.push(m)
       if (m.op === 'scoreLayout') exports.push(m)
       if (m.op === 'score') checkPrivacy(JSON.stringify(m), 'score packet')
       if (m.op === 'save') checkPrivacy(JSON.stringify(m.data), 'profile')
-      if (['pair', 'score', 'scoreSound'].includes(m.op)) proc.stdin.write(JSON.stringify(m) + '\n')
+      if (m.op === 'video') video.push(m)
+      if (['pair', 'score', 'scoreSound', 'publish'].includes(m.op)) proc.stdin.write(JSON.stringify(m) + '\n')
     })
     await app.addInitScript(() => {
       window.copied = []
@@ -258,12 +259,16 @@ async function checkLayout(app, stage, dock) {
             || { configured: true, services: { seven: { enabled: false } } }, cat: '', root: '', rules: {} })
           if (m.op === 'save') localStorage.settings = JSON.stringify(m.data)
           if (m.op === 'check') receive({ ...m, op: 'checked', text: 'Тест' })
+          if (m.op === 'publish') window.lastMusicOrder = m.view.musicOrder
           window.postDesktop(m)
         },
       }
     })
-    lines.on('line', line => app.evaluate(data => window.handler({ data }), JSON.parse(line))
-      .catch(e => errors.push(e.message)))
+    lines.on('line', line => {
+      const data = JSON.parse(line)
+      if (data.op === 'dock') dockPackets.push(data)
+      app.evaluate(data => window.handler({ data }), data).catch(e => errors.push(e.message))
+    })
     await app.goto(origin)
     await click(app, 'Оверлей')
     await checkWidth(app)
@@ -271,6 +276,14 @@ async function checkLayout(app, stage, dock) {
     const page = async (path, width, height) => {
       const p = await ctx.newPage()
       await p.setViewportSize({ width, height })
+      if (path === 'dock.html?dock=quick') await p.addInitScript(() => {
+        window.WebSocket = class extends WebSocket {
+          constructor(...args) {
+            super(...args)
+            window.testDock = this
+          }
+        }
+      })
       await p.goto(origin + '/' + path)
       return p
     }
@@ -344,6 +357,22 @@ async function checkLayout(app, stage, dock) {
     await shown(stage, ink('timer'), '10:00')
     assert.equal(await stage.locator('[data-stage-id]').count(), 9)
     await shown(stage, ink('name1'), 'Raven')
+    const scoreProfile = () => app.evaluate(() => JSON.parse(localStorage.settings).score)
+    const beforeHide = await scoreProfile()
+    await click(app, 'Скрыть всё')
+    await stage.locator('[data-stage-id]').first().waitFor({ state: 'detached' })
+    await name.locator('.score-art').waitFor({ state: 'detached' })
+    await timer.locator('.score-art').waitFor({ state: 'detached' })
+    assert(Object.values((await scoreProfile()).items).every(item => !item.visible))
+    await click(app, 'Показать всё')
+    await shown(stage, ink('timer'), '10:00')
+    await shown(name, '.score-ink', 'Raven')
+    const afterShow = await scoreProfile()
+    assert.deepEqual(afterShow, {
+      ...beforeHide,
+      items: Object.fromEntries(Object.entries(beforeHide.items).map(([id, item]) =>
+        [id, { ...item, visible: item.active }])),
+    })
     await capture(stage, 'stage-team')
     await checkWidth(dock)
     await capture(dock, 'dock')
@@ -475,8 +504,48 @@ async function checkLayout(app, stage, dock) {
     })
     assert.equal(await sheet.locator('.score-cat').count(), 7)
     await capture(sheet, 'cats')
+    const quick = await page('dock.html?dock=quick', 280, 400)
+    await quick.getByText('Сейчас нет активного заказа').waitFor()
+    await click(app, 'Музыка')
+    await app.getByLabel('Сразу на странице YouTube').check()
+    for (const [id, title] of [['TEST-id_000', 'Первый тестовый заказ'], ['TEST-id_001', 'Второй тестовый заказ']]) {
+      await app.getByRole('textbox', { name: 'Ссылка на YouTube', exact: true }).fill('https://youtu.be/' + id)
+      await click(app, 'Добавить в очередь')
+      await app.evaluate(data => window.handler({ data }), { op: 'videoInfo', video: id, title })
+    }
+    await quick.getByText('Первый тестовый заказ').waitFor()
+    const first = video.findLast(m => m.action === 'watch')
+    assert.equal(first.video, 'TEST-id_000')
+    assert.equal(await quick.getByRole('button', { name: 'Пауза', exact: true }).count(), 0)
+    await click(quick, 'Запросить управление')
+    await click(app, 'Разрешить')
+    await click(quick, 'Пауза')
+    await quick.getByRole('button', { name: 'Продолжить', exact: true }).waitFor()
+    assert.equal(video.at(-1).action, 'pause')
+    await click(quick, 'Продолжить')
+    await quick.getByRole('button', { name: 'Пауза', exact: true }).waitFor()
+    assert.equal(video.at(-1).action, 'resume')
+    await click(quick, 'Повторить')
+    const replayId = await app.waitForFunction(id => {
+      const item = window.lastMusicOrder
+      return item && item.id !== id && item.id
+    }, first.id).then(result => result.jsonValue())
+    const replay = video.findLast(m => m.action === 'watch')
+    assert.equal(replay.id, replayId)
+    assert.equal(replay.video, first.video)
+    assert.equal(replay.offset, 0)
+    await quick.evaluate(id => {
+      const socket = window.testDock
+      socket.send('music:skip:' + id)
+    }, first.id)
+    await click(quick, 'Пропустить заказ')
+    await quick.getByText('Второй тестовый заказ').waitFor()
+    assert.equal(video.findLast(m => m.action === 'watch').video, 'TEST-id_001')
+    assert(dockPackets.some(m => m.msg === 'music:skip:' + first.id))
+    await click(quick, 'Пропустить заказ')
+    await quick.getByText('Сейчас нет активного заказа').waitFor()
     assert.deepEqual(errors, [])
-    console.log('OK score panel, paired dock, combined stage, layout draft/cancel/save/restore, private backdrop, legacy sources, Enter, scroll, timer, single audio, reset')
+    console.log('OK score panel, bulk visibility, paired docks, ordered music controls, combined stage, layout, legacy sources, timer, single audio')
   } finally {
     await browser?.close()
     proc.stdin.end()

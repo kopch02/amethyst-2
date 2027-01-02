@@ -22,6 +22,7 @@ public sealed class LocalServer : IAsyncDisposable
         "generators", "hooks", "escapes", "timer"];
     Dictionary<string, string> lastScore = new();
     string? last, lastOverlay, lastTrack;
+    PetEffect? effect;
     Peer? audioOwner, videoOwner, stageOwner;
     WatchState? watch;
     EmbedState? embed;
@@ -105,7 +106,7 @@ public sealed class LocalServer : IAsyncDisposable
         {
             var kind = req.Query["kind"].ToString();
             if (req.Headers.Origin != Origin || !c.WebSockets.IsWebSocketRequest || clients.Count >= 64 ||
-                kind is not ("output" or "dock" or "overlay" or "video" or "track" or "score" or "scoreDock"))
+                kind is not ("output" or "dock" or "overlay" or "video" or "track" or "score" or "scoreDock" or "petfx"))
             { res.StatusCode = 403; return; }
             // A read-only source gets either the stage or a legacy item, never the dock's control data.
             string? scoreKey = kind == "scoreDock" ? "control" : null;
@@ -150,9 +151,11 @@ public sealed class LocalServer : IAsyncDisposable
             if (kind == "dock" && last != null) client.Send(last);
             if (kind == "overlay" && lastOverlay != null) client.Send(lastOverlay);
             if (kind == "track" && lastTrack != null) client.Send(lastTrack);
+            if (kind == "petfx" && effect?.Active(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()) == true)
+                client.Send(EffectPacket(effect));
             if (scoreKey != null && lastScore.TryGetValue(scoreKey, out var score)) client.Send(score);
         }
-        Changed?.Invoke();
+        if (kind != "petfx") Changed?.Invoke();
         async Task Write()
         {
             try
@@ -216,7 +219,10 @@ public sealed class LocalServer : IAsyncDisposable
                     }
                     catch (JsonException) { }
                 }
-                else if (client.Approved && kind == "dock" && msg.Length <= 100 && (msg == "openChat" || msg.StartsWith("skip:", StringComparison.Ordinal)))
+                else if (client.Approved && kind == "dock" && msg.Length <= 100 &&
+                    (msg == "openChat" || msg.StartsWith("skip:", StringComparison.Ordinal) ||
+                     (msg.Split(':') is ["music", "pause" or "resume" or "repeat" or "skip", var orderId] &&
+                      Guid.TryParseExact(orderId, "D", out _))))
                     Received?.Invoke(id.ToString(), msg);
             }
         }
@@ -236,7 +242,20 @@ public sealed class LocalServer : IAsyncDisposable
             }
             timeout.Cancel();
             try { await send; } catch (Exception ex) when (ex is WebSocketException or IOException or OperationCanceledException) { }
-            Changed?.Invoke();
+            if (kind != "petfx") Changed?.Invoke();
+        }
+    }
+    // Separate read-only subscription. Older OBS pages never receive an unfamiliar packet.
+    static string EffectPacket(PetEffect? value) =>
+        JsonSerializer.Serialize(value, JsonSerializerOptions.Web);
+    public void Effect(PetEffect? value)
+    {
+        lock (gate)
+        {
+            effect = value?.Active(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()) == true ? value : null;
+            var packet = EffectPacket(effect);
+            foreach (var client in clients.Values)
+                if (client.Kind == "petfx") client.Send(packet);
         }
     }
     // Send only current settings on reconnect. Live audio and frames are never replayed.

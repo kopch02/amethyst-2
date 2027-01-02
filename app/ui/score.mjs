@@ -205,6 +205,9 @@ export function changeScore(state, command, { now = Date.now(), dock = false, so
     // edit names, scores and visibility while the editor holds its draft.
     for (const key of scoreIds)
       if (items[key].active && bool(command.visibility?.[key])) items[key].visible = command.visibility[key]
+  } else if (op === 'visibility' && !dock && bool(command.visible)) {
+    for (const target of Object.values(items))
+      if (target.active) target.visible = command.visible
   } else if (op === 'settings' && !dock && isPatch(patch)) {
     const duration = timer.duration
     setSettings(timer, patch)

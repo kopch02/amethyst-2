@@ -9,7 +9,7 @@
     <Description>Панель стримера · Аметист</Description>
     <DebugType>none</DebugType>
     <RootNamespace>Amethyst</RootNamespace>
-    <Version>0.4.0</Version>
+    <Version>0.4.1</Version>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
@@ -28,6 +28,7 @@
     <PackageReference Include="NAudio" Version="2.2.1" />
     <EmbeddedResource Include="speech.py" LogicalName="speech.py" />
     <EmbeddedResource Include="WatchPage.js" LogicalName="WatchPage.js" />
+    <EmbeddedResource Include="PetEffects.js" LogicalName="PetEffects.js" />
     <EmbeddedResource Include="DonationAlertsWidget.js" LogicalName="DonationAlertsWidget.js" />
   </ItemGroup>
 </Project>

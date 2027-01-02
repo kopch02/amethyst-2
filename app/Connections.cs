@@ -21,6 +21,7 @@ public sealed partial class Connections : IDisposable
     readonly Vault vault;
     readonly Library library;
     readonly Dictionary<string, Session> jobs = new();
+    bool musicForPets;
     sealed class NeedLogin(string reason = "Нужно подтвердить вход") : Exception(reason);
     sealed class Session(string key, string signature, Grant grant)
     {
@@ -78,6 +79,7 @@ public sealed partial class Connections : IDisposable
     public void Configure(JsonElement msg)
     {
         bool Enabled(string key) => msg.Part("enabled").Yes(key);
+        musicForPets = msg.Yes("live") && Enabled("music") && Enabled("pets");
         bool chat = Enabled("chat"), rewards = Enabled("audio") || Enabled("tts") || Enabled("music"), follow = Enabled("follow");
         var login = msg.Str("login");
         foreach (var key in new[] { "twitch", "da", "dx", "spotify" })
@@ -614,6 +616,10 @@ public sealed partial class Connections : IDisposable
     }
 
     public string ChatChannel => jobs.TryGetValue("twitch", out var s) && s.Online && s.Chat &&
+        !s.Ct.IsCancellationRequested && Services.ValidLogin().IsMatch(s.Login) ? s.Login : "";
+
+    // Music may use Twitch rewards even when the chat module is disabled.
+    public string MusicChannel => musicForPets && jobs.TryGetValue("twitch", out var s) && s.Online && s.Rewards &&
         !s.Ct.IsCancellationRequested && Services.ValidLogin().IsMatch(s.Login) ? s.Login : "";
 
     // Read only the fields displayed in the desktop card. No extra scopes are requested.
